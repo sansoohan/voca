@@ -111,7 +111,7 @@ export function WordListFrame({
       ].join(' ')}
       style={{
         flexShrink: 0,
-        maxWidth: 720,
+        maxWidth: 1080,
         minWidth: 260,
         borderRadius: 10,
         padding: 6,

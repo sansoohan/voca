@@ -218,7 +218,7 @@ export function RecentWordbooksModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="card bg-dark text-light shadow-lg" style={{ width: 'min(720px, 92vw)', maxHeight: '86vh' }}>
+      <div className="card bg-dark text-light shadow-lg" style={{ width: 'min(1080px, 92vw)', maxHeight: '86vh' }}>
         {/* Header */}
         <div className="card-header d-flex justify-content-between align-items-center">
           <div className="fw-semibold">최근에 본 단어장들</div>

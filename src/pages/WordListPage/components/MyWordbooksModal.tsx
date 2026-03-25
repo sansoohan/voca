@@ -135,7 +135,7 @@ export function MyWordbooksModal({ uid, currentFilename, onMove, onClose }: Prop
       >
         <div
           className="card bg-dark text-light shadow-lg"
-          style={{ width: 'min(720px, 92vw)', maxHeight: '86vh' }}
+          style={{ width: 'min(1080px, 92vw)', maxHeight: '86vh' }}
         >
           {/* Header */}
           <div className="card-header d-flex justify-content-between align-items-center">
