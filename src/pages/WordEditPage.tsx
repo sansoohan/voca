@@ -1,5 +1,5 @@
 // pages/WordEditPage.tsx
-import { useEffect, useState, useRef, useLayoutEffect } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, generatePath } from 'react-router-dom';
 import {
   ref as storageRef,
@@ -7,21 +7,6 @@ import {
   getMetadata,
   updateMetadata,
 } from 'firebase/storage';
-
-import { useAuth } from '~/contexts/AuthContext';
-import { useApp } from '~/contexts/AppContext';
-import { ROUTE_USER_WORDS } from '~/constants/routes';
-import { storage } from '~/constants/firebase';
-import { EditorModalMode, EditorMode } from '~/enums/editor';
-import { UserLevel } from '~/enums/user';
-import type { PageSize, SimpleItem } from '~/types/editor';
-import { PaginationControls } from '~/components/PaginationControls';
-import { DefaultWordItemHeight, SEP } from '~/constants/editor';
-import { HamburgerMenu } from '~/components/HamburgerMenu';
-import { LogoutButton } from '~/components/LogoutButton';
-import { HamburgerDivider } from '~/components/HamburgerDivider';
-import { DEFAULT_WORDBOOK_FILENAME, getWordbookPath } from '~/utils/storage';
-import { loadWordbookTextCached } from '~/utils/wordbookIdb';
 import {
   parseTextToWordLines,
   wordLinesToText,
@@ -30,14 +15,28 @@ import {
   paginate,
   parseLineForSimple,
 } from '~/utils/editor';
+import { ROUTE_USER_WORDS } from '~/constants/routes';
+import { EditorModalMode, EditorMode } from '~/enums/editor';
+import type { PageSize, SimpleItem } from '~/types/editor';
+import { PaginationControls } from '~/components/PaginationControls';
+import { UserLevel } from '~/enums/user';
+import { DEFAULT_WORDBOOK_FILENAME, getWordbookPath } from '~/utils/storage';
+import { DefaultWordItemHeight, SEP } from '~/constants/editor';
+import { HamburgerMenu } from '~/components/HamburgerMenu';
+import { LogoutButton } from '~/components/LogoutButton';
+import { HamburgerDivider } from '~/components/HamburgerDivider';
+import { storage } from '~/constants/firebase';
+import { useAuth } from '~/contexts/AuthContext';
+import { useApp } from '~/contexts/AppContext';
+import { loadWordbookTextCached } from '~/utils/wordbookIdb';
 
 export function WordEditPage() {
   const { uid, filename } = useParams<{ uid: string; filename?: string }>();
   const resolvedFilename: string = filename ?? DEFAULT_WORDBOOK_FILENAME;
-
   const nav = useNavigate();
 
-  const { currentUserUid } = useAuth();
+  const { user } = useAuth();
+  const currentUserUid = user?.uid ?? null;
 
   const { isMobile } = useApp();
   const wordItemRatio = isMobile ? 0.75 : 0.92;
@@ -69,10 +68,10 @@ export function WordEditPage() {
   // 랜덤 섞기 안내 모달
   const [shuffleNoticeOpen, setShuffleNoticeOpen] = useState(false);
 
-  // 고급 에디터 textarea ref (커서 위치 / 스크롤 제어용)
+  // 고급 에디터 textarea ref
   const advancedTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  // 단어장 + 메타데이터 로딩 (AuthContext 기반)
+  // 단어장 + 메타데이터 로딩
   useEffect(() => {
     if (!uid) return;
 
@@ -92,7 +91,6 @@ export function WordEditPage() {
           return;
         }
 
-        // 변경: filename 기반 path
         const path = getWordbookPath(uid, resolvedFilename);
         const fileRef = storageRef(storage, path);
 
@@ -107,7 +105,6 @@ export function WordEditPage() {
           console.error(err);
 
           if (err.code === 'storage/object-not-found') {
-            // 파일이 없는 경우: 빈 단어장 + 비공개로 시작
             setText('');
             setReadAccess(UserLevel.Owner);
             setError(null);
@@ -129,13 +126,12 @@ export function WordEditPage() {
 
   const handleBack = () => {
     if (!uid) return;
-    // 변경: 목록 라우트도 filename 포함
     nav(generatePath(ROUTE_USER_WORDS, { uid, filename: resolvedFilename }));
   };
 
   const handleRandom = () => {
     setText(prev => shuffleLines(prev));
-    setShuffleNoticeOpen(true); // 🔹 안내 모달 오픈
+    setShuffleNoticeOpen(true);
   };
 
   const handleSave = async () => {
@@ -148,7 +144,6 @@ export function WordEditPage() {
       const lines = parseTextToWordLines(text);
       const newText = wordLinesToText(lines);
 
-      // 변경: filename 기반 path
       const path = getWordbookPath(uid, resolvedFilename);
       const fileRef = storageRef(storage, path);
 
@@ -158,7 +153,6 @@ export function WordEditPage() {
         },
       });
 
-      // 변경: 저장 후 이동도 filename 포함
       nav(generatePath(ROUTE_USER_WORDS, { uid, filename: resolvedFilename }));
     } catch (e) {
       console.error(e);
@@ -169,32 +163,6 @@ export function WordEditPage() {
   // 에디터 모드 토글 (고급 → 간편)
   const switchToSimpleEditor = () => {
     if (editorMode === EditorMode.Simple) return;
-
-    if (advancedTextareaRef.current) {
-      const el = advancedTextareaRef.current;
-      const caret = el.selectionStart ?? 0;
-      const before = text.slice(0, caret);
-      const lineIndex = before.split(/\r?\n/).length - 1; // 0-based
-
-      setSelectedLineIndex(lineIndex);
-
-      const simpleItems: SimpleItem[] = (() => {
-        const lines = text.split(/\r?\n/);
-        const items: SimpleItem[] = [];
-        lines.forEach((line, idx) => {
-          const parsed = parseLineForSimple(line, idx);
-          if (parsed) items.push(parsed);
-        });
-        return items;
-      })();
-
-      const idx = simpleItems.findIndex(item => item.lineIndex === lineIndex);
-      if (idx !== -1) {
-        const newPageIndex = Math.floor(idx / pageSize);
-        setPageIndex(newPageIndex);
-      }
-    }
-
     setEditorMode(EditorMode.Simple);
   };
 
@@ -204,7 +172,7 @@ export function WordEditPage() {
     setEditorMode(EditorMode.Advanced);
   };
 
-  // 공개 범위 토글 (스토리지 메타데이터를 즉시 반영)
+  // 공개 범위 토글
   const toggleReadAccess = async () => {
     if (!uid || !currentUserUid || currentUserUid !== uid) {
       setError('공개 범위를 변경할 권한이 없습니다.');
@@ -217,7 +185,6 @@ export function WordEditPage() {
     setReadAccess(next);
 
     try {
-      // 변경: filename 기반 path
       const path = getWordbookPath(uid, resolvedFilename);
       const fileRef = storageRef(storage, path);
 
@@ -332,39 +299,6 @@ export function WordEditPage() {
     setSelectedLineIndex(null);
   };
 
-  // 간편 → 고급: 선택된 단어 위치로 커서 이동 + 스크롤 맞춰주기
-  useLayoutEffect(() => {
-    if (editorMode !== EditorMode.Advanced) return;
-    if (selectedLineIndex == null) return;
-
-    const el = advancedTextareaRef.current;
-    if (!el) return;
-
-    const lines = text.split(/\r?\n/);
-    let caretPos = 0;
-    for (let i = 0; i < selectedLineIndex && i < lines.length; i++) {
-      caretPos += lines[i].length + 1;
-    }
-
-    requestAnimationFrame(() => {
-      const textarea = advancedTextareaRef.current;
-      if (!textarea) return;
-
-      textarea.focus();
-      textarea.setSelectionRange(caretPos, caretPos);
-
-      const totalLen = text.length || 1;
-      const ratio = caretPos / totalLen;
-      const maxScroll = textarea.scrollHeight - textarea.clientHeight;
-      const targetScrollTop = Math.max(
-        0,
-        Math.min(maxScroll, maxScroll * ratio),
-      );
-
-      textarea.scrollTop = targetScrollTop;
-    });
-  }, [editorMode, selectedLineIndex, text]);
-
   if (loading) {
     return (
       <div className="container py-5">
@@ -386,7 +320,6 @@ export function WordEditPage() {
 
   return (
     <div className="container py-4" style={{ minHeight: '100vh' }}>
-      {/* 상단 바 */}
       <div className="d-flex justify-content-between align-items-center mb-3">
         <div className="d-flex gap-2">
           <button className="btn btn-outline-light" onClick={handleBack}>
@@ -397,7 +330,6 @@ export function WordEditPage() {
           </button>
         </div>
 
-        {/* 오른쪽 햄버거 메뉴 */}
         <HamburgerMenu>
           {isSimple ? (
             <li>
@@ -447,7 +379,6 @@ export function WordEditPage() {
         </HamburgerMenu>
       </div>
 
-      {/* 본문 */}
       {isSimple ? (
         <>
           <div className="d-flex justify-content-end mb-2 gap-2">
@@ -609,7 +540,6 @@ export function WordEditPage() {
         </div>
       )}
 
-      {/* 랜덤 섞기 안내 모달 */}
       {shuffleNoticeOpen && (
         <div
           className="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
