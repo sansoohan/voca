@@ -1,197 +1,128 @@
 // pages/WordListPage/components/WordListFrame/index.tsx
-import { type JSX } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { SEP } from '~/constants/editor';
+import type { DisplayLines } from '~/types/bookmark';
 
 import './index.css';
 
 type WordListFrameProps = {
   wordItemFontSize: string;
-  coreVisible: boolean;
-  viewLines: string[];
+  displayLines: DisplayLines;
+  onCapacityChange: (capacity: number) => void;
+  isEmpty: boolean;
   pagedLines: string[];
   pageStart: number;
   pageSize: number;
-  safePageIndex: number;
-  totalPages: number;
-  rawLines: string[];
 };
+
+const symbolClasses = new Map([
+  ['(', 'wf-paren'], [')', 'wf-paren'],
+  ['{', 'wf-brace'], ['}', 'wf-brace'],
+  ['<', 'wf-angle'], ['>', 'wf-angle'],
+  ['→', 'wf-arrow'],
+]);
+
+function renderWord(word: string, displayLines: DisplayLines) {
+  let squareDepth = 0;
+
+  // 파일의 한 행은 한 단어다. 표시 한도를 넘긴 부분은 DOM에 넣지 않는다.
+  return word.split('\\n', displayLines).map((part, lineIndex) => {
+    const line = part.trim();
+    return (
+      <span key={lineIndex} className="wordlist-core-line" title={line}>
+        {line.split(/([[\](){}<>→])/g).map((token, index) => {
+          let cls = symbolClasses.get(token);
+          if (token === '[' || token === ']') {
+            if (token === ']') squareDepth = Math.max(0, squareDepth - 1);
+            cls = `wf-sq-depth-${squareDepth % 5}`;
+            if (token === '[') squareDepth++;
+          }
+          return cls ? <span key={index} className={`wf-br ${cls}`}>{token}</span> : token;
+        })}
+      </span>
+    );
+  });
+}
 
 export function WordListFrame({
   wordItemFontSize,
-  coreVisible,
-  viewLines,
+  displayLines,
+  onCapacityChange,
+  isEmpty,
   pagedLines,
   pageStart,
   pageSize,
-  safePageIndex,
-  totalPages,
-  rawLines,
 }: WordListFrameProps) {
-  // -------------------------
-  // 괄호 색칠 (코드 에디터 느낌)
-  // - [ ] : depth에 따라 색 변경
-  // - ( ) { } < > : 고정색
-  // -------------------------
-  const renderBrackets = (text: string): JSX.Element[] => {
-    const out: JSX.Element[] = [];
-    let sqDepth = 0;
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
 
-    const sqDepthClasses = [
-      'wf-sq-depth-0',
-      'wf-sq-depth-1',
-      'wf-sq-depth-2',
-      'wf-sq-depth-3',
-      'wf-sq-depth-4',
-    ];
+  // 실제 목록 영역과 같은 스타일의 한 항목을 측정한다. 빈 목록에서도 동작한다.
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    const measure = measureRef.current;
+    if (!viewport || !measure) return;
 
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
-
-      if (ch === '[') {
-        const cls = sqDepthClasses[sqDepth % sqDepthClasses.length];
-        out.push(
-          <span key={i} className={`wf-br ${cls}`}>
-            [
-          </span>,
-        );
-        sqDepth++;
-        continue;
+    const update = () => {
+      const available = viewport.getBoundingClientRect().height;
+      const itemHeight = measure.getBoundingClientRect().height;
+      if (itemHeight > 0) {
+        onCapacityChange(Math.max(1, Math.floor(available / itemHeight)));
       }
+    };
 
-      if (ch === ']') {
-        sqDepth = Math.max(0, sqDepth - 1);
-        const cls = sqDepthClasses[sqDepth % sqDepthClasses.length];
-        out.push(
-          <span key={i} className={`wf-br ${cls}`}>
-            ]
-          </span>,
-        );
-        continue;
-      }
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(viewport);
+    observer.observe(measure);
+    return () => observer.disconnect();
+  }, [displayLines, wordItemFontSize, onCapacityChange]);
 
-      if (ch === '(' || ch === ')') {
-        out.push(
-          <span key={i} className="wf-br wf-paren">
-            {ch}
-          </span>,
-        );
-        continue;
-      }
-
-      if (ch === '{' || ch === '}') {
-        out.push(
-          <span key={i} className="wf-br wf-brace">
-            {ch}
-          </span>,
-        );
-        continue;
-      }
-
-      if (ch === '<' || ch === '>') {
-        out.push(
-          <span key={i} className="wf-br wf-angle">
-            {ch}
-          </span>,
-        );
-        continue;
-      }
-
-      out.push(<span key={i}>{ch}</span>);
-    }
-
-    return out;
-  };
+  const padCount = pagedLines.length ? pageSize - pagedLines.length : 0;
 
   return (
     <div
-      className={[
-        'bg-black',
-        'wordlist-core-zone',
-        coreVisible ? 'wordlist-core-zone-visible' : '',
-      ].join(' ')}
-      style={{
-        flexShrink: 0,
-        maxWidth: 1080,
-        minWidth: 260,
-        borderRadius: 10,
-        padding: 6,
-        position: 'relative',
-        overflow: 'hidden',
-      }}
+      className="bg-black wordlist-core-zone wordlist-core-zone-visible"
+      style={{ fontSize: wordItemFontSize, '--word-lines': displayLines } as CSSProperties}
     >
-      {/* 액자 느낌의 이너 프레임 */}
       <div className="wordlist-core-frame">
-        <ul
-          key={safePageIndex}
-          className="wordlist-core-list"
-        >
-          {(() => {
-            if (viewLines.length === 0) {
+        <div className="wordlist-core-viewport" ref={viewportRef}>
+          <div className="wordlist-core-measure" ref={measureRef} aria-hidden="true" />
+
+          <ul key={pageStart} className="wordlist-core-list">
+            {pagedLines.length === 0 && (
+              <li className="text-secondary wordlist-core-empty">
+                {isEmpty
+                  ? '단어가 없습니다. 에디터에서 단어를 추가해 주세요.'
+                  : '검색 결과가 없습니다.'}
+              </li>
+            )}
+
+            {pagedLines.map((line, index) => {
+              const [word, link] = line.split(SEP, 2);
+              const href = link?.trim();
+              const content = renderWord(word, displayLines);
               return (
-                <li
-                  style={{ padding: '4px 6px', fontSize: '0.9rem' }}
-                  className="text-secondary"
-                >
-                  {rawLines.length === 0
-                    ? '단어가 없습니다. 에디터에서 단어를 추가해 주세요.'
-                    : '검색 결과가 없습니다.'}
-                </li>
-              );
-            }
-
-            const items: JSX.Element[] = [];
-
-            const isLastPage = totalPages > 0 && safePageIndex === totalPages - 1;
-            const realCount = pagedLines.length;
-            const padCount = isLastPage ? Math.max(0, pageSize - realCount) : 0;
-
-            // 실제 단어 라인
-            pagedLines.forEach((line: string, localIdx: number) => {
-              // pageStart/localIdx는 “viewLines 기준”
-              const viewIdx = pageStart + localIdx;
-
-              const parts = line.split(SEP);
-              const word = parts[0]?.trim();
-              const link = parts[1]?.trim();
-              const hasLink = !!link;
-
-              items.push(
-                <li
-                  key={`view-${viewIdx}`}
-                  className="wordlist-core-item"
-                  style={{fontSize: wordItemFontSize}}
-                >
-                  {hasLink ? (
-                    <a
-                      href={link}
-                      className="text-decoration-none wordlist-core-link"
-                    >
-                      <span className="fw-bold">{renderBrackets(word)}</span>
+                <li key={pageStart + index} className="wordlist-core-item fw-bold">
+                  {href ? (
+                    <a href={href} className="text-decoration-none wordlist-core-link">
+                      {content}
                     </a>
                   ) : (
-                    <span className="fw-bold text-light wordlist-core-word">
-                      {renderBrackets(word)}
-                    </span>
+                    <span className="wordlist-core-word">{content}</span>
                   )}
-                </li>,
+                </li>
               );
-            });
+            })}
 
-            // 마지막 페이지면 빈 줄로 패딩
-            for (let i = 0; i < padCount; i++) {
-              items.push(
-                <li
-                  key={`pad-${i}`}
-                  className="wordlist-core-item wordlist-core-item-pad"
-                >
-                  ·
-                </li>,
-              );
-            }
-
-            return items;
-          })()}
-        </ul>
+            {Array.from({ length: padCount }, (_, i) => (
+              <li
+                key={`pad-${i}`}
+                className="wordlist-core-item wordlist-core-item-pad"
+                aria-hidden="true"
+              />
+            ))}
+          </ul>
+        </div>
       </div>
     </div>
   );

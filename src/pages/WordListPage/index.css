@@ -1,19 +1,35 @@
-/* 화면 전체 톤: 코어 주변은 살짝 패턴 + 어두운 배경 */
-.wordlist-root {
+/* 모바일 주소창 크기가 달라져도 앱 바깥에 스크롤이 생기지 않게 한다. */
+.app-root.min-vh-100:has(.wordlist-root) {
+  min-height: 100dvh !important;
+}
+
+.container.wordlist-root {
+  --page-gutter: clamp(20px, 5vw, 56px);
+  max-width: 1080px;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-block: 0.75rem;
+  gap: 1.5rem;
   background: radial-gradient(circle at top, rgba(255, 255, 255, 0.05), transparent 55%),
               radial-gradient(circle at bottom, rgba(0, 178, 255, 0.06), transparent 60%),
               #000;
   color: #f8f9fa;
 }
 
-/* 상단 타이틀(철학 네이밍) */
+.wordlist-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex: none;
+  min-height: 40px;
+  gap: 0.5rem;
+}
+
 .wordlist-core-title {
-  position: absolute;
-  left: 0;
-  top: 0;
   display: flex;
   flex-direction: column;
-  gap: 0;
   font-size: 0.78rem;
   line-height: 1.2;
   color: #b6c2ff;
@@ -31,14 +47,57 @@
   color: #8a94c6;
 }
 
-/* 좌우 여백 영역 – 코어를 둘러싼 프레임 느낌 */
+.wordlist-header .dropdown-menu {
+  max-height: calc(100dvh - 3.5rem);
+  overflow-y: auto;
+}
+
+.wordlist-line-options {
+  padding: 0.25rem 0.85rem 0.5rem;
+}
+
+.wordlist-line-options .dropdown-header {
+  padding: 0 0 0.45rem;
+  color: #bbc3d0;
+}
+
+.wordlist-line-options button {
+  min-width: 3rem;
+  white-space: nowrap;
+}
+
+.wordlist-line-options button[aria-pressed="true"] {
+  background-color: #b6c2ff;
+  border-color: #b6c2ff;
+  color: #131a30;
+  font-weight: 700;
+}
+
+/* 헤더와 검색·페이지 이동 영역을 제외한 실제 여유 높이 */
 .wordlist-core-row {
   position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .wordlist-side-zone {
+  flex: 1 1 0;
+  min-width: max-content;
   position: relative;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #bbb;
+  opacity: 0.35;
+  font-size: 1.4rem;
+  line-height: 1;
+  user-select: none;
   transition: background 0.25s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+
+.wordlist-side-zone:disabled {
+  opacity: 0.15;
 }
 
 .wordlist-side-zone::before {
@@ -51,15 +110,133 @@
   pointer-events: none;
 }
 
-.wordlist-side-zone-left:hover,
-.wordlist-side-zone-right:hover {
+.wordlist-side-zone:enabled:hover {
   transform: translateY(-1px);
-  opacity: 0.5;
+  opacity: 0.55;
 }
 
-/* 반응형: 좁은 화면에서는 좌우 여백 영역을 조금 줄이기 */
+.wordlist-footer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wordlist-footer .wordlist-search {
+  max-width: 200px;
+}
+
+.wordlist-footer .wordlist-search::placeholder {
+  color: #99a3b0;
+}
+
+.wordlist-pagination .text-secondary {
+  color: #99a3b0 !important;
+}
+
+.wordlist-pagination {
+  justify-content: center;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+/* 자동 개수의 자릿수가 달라져도 하단 줄바꿈과 목록 높이가 오가지 않게 한다. */
+.wordlist-pagination select {
+  min-width: 8rem;
+}
+
+.wordlist-pagination > div:last-child > span {
+  min-width: 5.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.wordlist-pagination span {
+  white-space: nowrap;
+}
+
 @media (max-width: 768px) {
-  .wordlist-side-zone::before {
-    inset: 20% 18%;
+  .container.wordlist-root {
+    padding-inline: 0.4rem;
+    gap: 0.75rem;
+  }
+
+  .wordlist-side-zone {
+    font-size: clamp(0.7rem, 2.6vw, 1.1rem);
+  }
+}
+
+@media (max-width: 500px) {
+  .wordlist-pagination {
+    gap: 0.4rem !important;
+  }
+
+  .wordlist-pagination > div {
+    gap: 0.3rem !important;
+  }
+
+  .wordlist-pagination select {
+    min-width: 7.25rem;
+    padding-right: 1.8rem;
+    background-position: right 0.45rem center;
+  }
+
+  .wordlist-pagination > div:last-child > span {
+    min-width: 4.75rem;
+    font-size: 0.78rem;
+  }
+
+  .wordlist-pagination input {
+    max-width: 3.4rem;
+    padding-inline: 0.25rem;
+    text-align: center;
+    appearance: textfield;
+  }
+
+  .wordlist-pagination input::-webkit-inner-spin-button {
+    appearance: none;
+  }
+
+  .wordlist-pagination > div:first-child > span {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .container.wordlist-root {
+    --page-gutter: 15px;
+  }
+
+  .wordlist-side-zone {
+    font-size: 0.65rem;
+  }
+
+  .wordlist-core-row .wordlist-core-zone,
+  .wordlist-core-row .wordlist-core-item {
+    padding-inline: 3px;
+  }
+}
+
+@media (max-height: 520px) {
+  .container.wordlist-root {
+    padding-block: 0.3rem;
+    gap: 0.4rem;
+  }
+
+  .wordlist-header {
+    min-height: 0;
+  }
+
+  .wordlist-footer {
+    gap: 0.25rem;
+  }
+}
+
+@media (max-height: 520px) and (min-width: 660px) {
+  .wordlist-footer {
+    flex-direction: row;
+    justify-content: center;
+    gap: 1rem;
   }
 }

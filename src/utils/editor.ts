@@ -94,7 +94,7 @@ export const computeInitialPageSize = (
 
 export function paginate<T>(
   items: T[],
-  pageSize: PageSize,
+  pageSize: number,
   pageIndex: number,
 ) {
   const totalPages =

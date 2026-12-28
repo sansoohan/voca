@@ -1,22 +1,18 @@
 // pages/SignInPage.tsx
 import { useState } from 'react';
-import { signInWithEmailAndPassword, signInWithPopup} from 'firebase/auth';
-import { useNavigate, Link, generatePath } from 'react-router-dom';
+import { signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
+import { Link } from 'react-router-dom';
 import { auth, googleProvider } from '~/constants/firebase';
-import { ROUTE_USER_WORDS } from '~/constants/routes';
 
 export function SignInPage() {
-  const nav = useNavigate();
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const handleEmailSignIn = async () => {
     try {
-      const cred = await signInWithEmailAndPassword(auth, email, pw);
-      const uid = cred.user.uid;
-      // 이메일 가입은 SignUpPage에서 기본 wordbook을 이미 만들어줬다고 가정
-      nav(generatePath(ROUTE_USER_WORDS, { uid }));
+      // 마지막 단어장으로의 이동은 Google 로그인과 동일하게 AuthBootstrapper가 처리한다.
+      await signInWithEmailAndPassword(auth, email, pw);
     } catch (e: any) {
       setError(e.message ?? '로그인 실패');
     }

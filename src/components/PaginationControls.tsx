@@ -3,17 +3,19 @@ import { allowedPageSizes } from '~/constants/editor';
 
 type Props = {
   className?: string;
-  pageSize: PageSize;
   pageIndex: number;   // 0-based (현재 페이지 index, safe한 값)
   totalPages: number;
   fixedPageSize?: boolean;
-  onPageSizeChange: (size: PageSize) => void;
   onPageIndexChange: (index: number) => void; // 0-based로 콜백
-};
+} & (
+  | { autoPageSize?: undefined; pageSize: PageSize; onPageSizeChange: (size: PageSize) => void }
+  | { autoPageSize: number; pageSize: PageSize | 'auto'; onPageSizeChange: (size: PageSize | 'auto') => void }
+);
 
 export function PaginationControls({
   className,
   pageSize,
+  autoPageSize,
   pageIndex,
   totalPages,
   fixedPageSize = false,
@@ -28,24 +30,32 @@ export function PaginationControls({
   return (
     <div className={`d-flex align-items-center gap-3 ${className ?? ''}`}>
       {/* 페이지당 개수 선택 */}
-      {!fixedPageSize ? (
+      {!fixedPageSize && (
         <div className="d-flex align-items-center gap-2">
-          <span className="small text-secondary">페이지 당</span>
+          <span className="small text-secondary">페이지당</span>
           <select
+            aria-label="페이지당 개수"
             className="form-select form-select-sm bg-black text-light"
             style={{ width: 'auto' }}
             value={pageSize}
             onChange={e => {
+              if (autoPageSize !== undefined && e.target.value === 'auto') {
+                onPageSizeChange('auto');
+                return;
+              }
               const newSize = Number(e.target.value) as PageSize;
               onPageSizeChange(newSize);
             }}
           >
-            {allowedPageSizes.map(size => (
+            {autoPageSize !== undefined && (
+              <option value="auto">자동 ({autoPageSize}개)</option>
+            )}
+            {allowedPageSizes.filter(size => autoPageSize === undefined || size <= autoPageSize).map(size => (
               <option key={size} value={size}>{`${size}개`}</option>
             ))}
           </select>
         </div>
-      ):(<></>)}
+      )}
 
       {/* 페이지 이동 컨트롤 */}
       <div className="d-flex align-items-center gap-2">
@@ -66,6 +76,7 @@ export function PaginationControls({
 
         <input
           type="number"
+          aria-label="페이지 번호"
           className="form-control form-control-sm bg-black text-light"
           style={{ width: 70 }}
           min={totalPages === 0 ? 0 : 1}

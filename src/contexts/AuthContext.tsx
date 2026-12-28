@@ -14,7 +14,7 @@ import { ensureDefaultWordbook } from '~/utils/storage';
 
 type AuthContextValue = {
   user: User | null;
-  currentUserUid:  string | null;
+  currentUserUid: string | null;
   initializing: boolean;
 };
 
@@ -30,25 +30,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const currentUserUid = user?.uid ?? null;
 
   useEffect(() => {
+    let active = true;
     const unsub = onAuthStateChanged(auth, async fbUser => {
-      setUser(fbUser);
-      setInitializing(false);
-
-      if (!fbUser) return;
-
-      const uid = fbUser.uid;
-      if (!ensuredSetRef.current.has(uid)) {
+      // 가입 직후에는 기본 파일이 준비된 뒤에만 단어장으로 이동한다.
+      if (fbUser && !ensuredSetRef.current.has(fbUser.uid)) {
+        setInitializing(true);
         try {
-          await ensureDefaultWordbook(uid);
-          ensuredSetRef.current.add(uid);
+          await ensureDefaultWordbook(fbUser.uid);
+          ensuredSetRef.current.add(fbUser.uid);
         } catch (e) {
           console.error('ensureDefaultWordbook failed', e);
-          // 여기서는 전역 에러 상태까지는 올리지 않고, 콘솔만 찍어도 됨
         }
       }
+
+      if (!active || auth.currentUser?.uid !== fbUser?.uid) return;
+      setUser(fbUser);
+      setInitializing(false);
     });
 
-    return unsub;
+    return () => {
+      active = false;
+      unsub();
+    };
   }, []);
 
   const value: AuthContextValue = {

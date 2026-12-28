@@ -1,5 +1,15 @@
 /* 중앙 코어존 */
 .wordlist-core-zone {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: min(260px, 80%);
+  max-width: calc(100% - 2 * var(--page-gutter));
+  min-height: 0;
+  position: relative;
+  padding: 6px;
+  border-radius: 10px;
+  overflow: hidden;
   border: 1px solid #444;
   box-shadow:
     0 0 0 1px rgba(120, 200, 255, 0.12),
@@ -28,6 +38,10 @@
 
 /* 코어 프레임 – 액자 느낌 */
 .wordlist-core-frame {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
   border-radius: 10px;
   padding: 4px 3px;
   border: 1px solid rgba(160, 210, 255, 0.18);
@@ -58,12 +72,18 @@
   }
 }
 
+.wordlist-core-viewport {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
 /* 코어 리스트 – 페이지 전환 시 슬라이드+페이드 */
 .wordlist-core-list {
   list-style: none;
-  padding-left: 0;
-  margin-bottom: 0;
-  max-height: 100%;
+  margin: 0;
+  padding: 0;
   animation: wordlist-core-page-slide 220ms ease-out;
 }
 
@@ -78,23 +98,44 @@
   }
 }
 
-/* 리스트 아이템 – 가독성 높게, 한줄 읽고 넘기기 맞춤 */
-.wordlist-core-item {
+/* 한 항목의 높이는 표시 줄 수로 고정한다. 마지막 페이지의 빈칸도 같은 높이다. */
+.wordlist-core-item,
+.wordlist-core-measure {
+  box-sizing: content-box;
+  height: calc(var(--word-lines) * 1.25em);
   padding: 2px 6px;
   border-bottom: 1px solid #222;
   line-height: 1.25;
+}
+
+.wordlist-core-measure {
+  position: absolute;
+  inset: 0 auto auto 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.wordlist-core-line {
+  display: block;
+  height: 1.25em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .wordlist-core-item-pad {
-  color: transparent;
   border-bottom-color: #111;
 }
 
+.wordlist-core-empty {
+  padding: 4px 6px;
+  font-size: 0.9rem;
+}
+
 /* 단어 링크 / 단어 텍스트 색감 */
-.wordlist-core-link {
+.wordlist-core-link,
+.wordlist-core-word {
+  display: block;
   color: #f7fbff;
   transition: color 0.15s ease, text-shadow 0.15s ease;
 }
@@ -102,33 +143,6 @@
 .wordlist-core-link:hover {
   color: #9cd6ff;
   text-shadow: 0 0 8px rgba(0, 178, 255, 0.7);
-}
-
-.wordlist-core-word {
-  color: #f7fbff;
-}
-
-/* 개발 모드용 코어존 뱃지 */
-.wordlist-core-dev-badge {
-  position: absolute;
-  top: 4px;
-  right: 6px;
-  font-size: 0.7rem;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.85);
-  border: 1px solid rgba(230, 215, 14, 0.6);
-  color: #e9f390;
-  pointer-events: none;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-/* 반응형: 좁은 화면에서는 좌우 여백 영역을 조금 줄이기 */
-@media (max-width: 768px) {
-  .wordlist-core-zone {
-    max-width: 100%;
-  }
 }
 
 /* 공통: 괄호 문자는 에디터 느낌 */
@@ -148,3 +162,4 @@
 .wf-paren { color: #ffff00; }  /* ( ) */
 .wf-brace { color: #ff0000; }  /* { } */
 .wf-angle { color: #00ccff; }  /* < > */
+.wf-arrow { color: #a3e635; }  /* → */

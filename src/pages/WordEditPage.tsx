@@ -474,19 +474,25 @@ export function WordEditPage() {
           </ul>
         </>
       ) : (
-        <textarea
-          ref={advancedTextareaRef}
-          className="form-control bg-black text-light"
-          style={{
-            height: 'calc(100vh - 200px)',
-            minHeight: '50vh',
-            caretColor: 'red',
-            whiteSpace: 'pre',
-            overflowX: 'auto',
-          }}
-          value={text}
-          onChange={e => setText(e.target.value)}
-        />
+        <>
+          <div className="small text-light mb-2" id="wordbook-format">
+            Enter로 단어를 구분하고, 단어 안에서 줄을 바꿀 때는 <code>{'\\n'}</code>을 입력하세요.
+          </div>
+          <textarea
+            aria-describedby="wordbook-format"
+            ref={advancedTextareaRef}
+            className="form-control bg-black text-light"
+            style={{
+              height: 'calc(100vh - 200px)',
+              minHeight: '50vh',
+              caretColor: 'red',
+              whiteSpace: 'pre',
+              overflowX: 'auto',
+            }}
+            value={text}
+            onChange={e => setText(e.target.value)}
+          />
+        </>
       )}
 
       {modalOpen && (
@@ -505,12 +511,17 @@ export function WordEditPage() {
             </h5>
 
             <div className="mb-2">
-              <label className="form-label">단어</label>
+              <label className="form-label" htmlFor="word-entry">단어</label>
               <input
+                id="word-entry"
+                aria-describedby="word-entry-help"
                 className="form-control"
                 value={modalWord}
                 onChange={e => setModalWord(e.target.value)}
               />
+              <div id="word-entry-help" className="form-text text-light">
+                줄바꿈은 <code>{'\\n'}</code>으로 입력하세요.
+              </div>
             </div>
 
             <div className="mb-3">
