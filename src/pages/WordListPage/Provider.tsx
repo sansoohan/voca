@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ref as storageRef } from 'firebase/storage';
 import { ref as rtdbRef, get, push, set as rtdbSet } from 'firebase/database';
 
+import { applyOrder } from './wordOrder';
 import { useApp } from '~/contexts/AppContext';
 import { useAuth } from '~/contexts/AuthContext';
 import { VITE_VOCA_ENV, storage, database } from '~/constants/firebase';
@@ -30,7 +31,7 @@ type WordListPageContextValue = {
   shuffleWordIndices: number[] | null;
   filteredIndices: number[];
   rawLines: string[];
-  viewLines: string[];
+  viewIndices: number[];
   saveBookmark: (change: BookmarkChange) => void;
   saveFailed: boolean;
 
@@ -153,17 +154,11 @@ export function WordListPageProvider({ children }: { children: React.ReactNode }
     return indices;
   }, [rawLines, searchQuery]);
 
-  const viewLines = useMemo(() => {
-    if (!shuffleWordIndices?.length) return filteredIndices.map(i => rawLines[i]);
-
-    const remaining = new Set(filteredIndices);
-    const ordered: string[] = [];
-    for (const i of shuffleWordIndices) {
-      if (remaining.delete(i)) ordered.push(rawLines[i]);
-    }
-    for (const i of remaining) ordered.push(rawLines[i]);
-    return ordered;
-  }, [rawLines, filteredIndices, shuffleWordIndices]);
+  // 화면과 인쇄에서 같은 순서와 원본 번호를 사용한다.
+  const viewIndices = useMemo(
+    () => applyOrder(filteredIndices, shuffleWordIndices),
+    [filteredIndices, shuffleWordIndices],
+  );
 
   // 위치, 검색, 셔플, 줄 수가 하나의 북마크이므로 변경된 값만 덮어쓴다.
   const saveBookmark = useCallback((change: BookmarkChange) => {
@@ -205,7 +200,7 @@ export function WordListPageProvider({ children }: { children: React.ReactNode }
     shuffleWordIndices,
     filteredIndices,
     rawLines,
-    viewLines,
+    viewIndices,
     saveBookmark,
     saveFailed,
     showMyWordbooks,

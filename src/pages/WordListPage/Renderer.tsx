@@ -8,10 +8,12 @@ import { HamburgerMenu } from '~/components/HamburgerMenu';
 import { HamburgerDivider } from '~/components/HamburgerDivider';
 import { LogoutButton } from '~/components/LogoutButton';
 
+import { PrintMenuItem } from './components/WordbookPrint';
 import { WordListFrame } from './components/WordListFrame';
 import { MyWordbooksModal } from './components/MyWordbooksModal';
 import { RecentWordbooksModal } from './components/RecentWordbooksModal';
 
+import { shuffledCopy } from './wordOrder';
 import { useWordListPage } from './Provider';
 import { paginate } from '~/utils/editor';
 import type { PageSize } from '~/types/editor';
@@ -32,7 +34,7 @@ export default function WordListPageRenderer() {
     shuffleWordIndices,
     filteredIndices,
     rawLines,
-    viewLines,
+    viewIndices,
     saveBookmark,
     saveFailed,
     showMyWordbooks,
@@ -51,8 +53,8 @@ export default function WordListPageRenderer() {
     totalPages,
     safePageIndex,
     pageStart,
-    pagedItems: pagedLines,
-  } = paginate(viewLines, pageSize, Math.floor(wordIndex / pageSize));
+    pagedItems: pageIndices,
+  } = paginate(viewIndices, pageSize, Math.floor(wordIndex / pageSize));
 
   const canEdit = currentUserUid === uid;
   const isLoggedIn = !!currentUserUid;
@@ -77,12 +79,7 @@ export default function WordListPageRenderer() {
   };
 
   const handleShuffle = () => {
-    const shuffled = filteredIndices.slice();
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    saveBookmark({ wordIndex: 0, shuffleWordIndices: shuffled });
+    saveBookmark({ wordIndex: 0, shuffleWordIndices: shuffledCopy(filteredIndices) });
   };
 
   const handleShuffleClear = () => {
@@ -151,6 +148,10 @@ export default function WordListPageRenderer() {
             </li>
           )}
 
+          <li>
+            <PrintMenuItem pageStart={pageStart} pageSize={pageSize} />
+          </li>
+
           {canEdit && uid && (
             <>
               <li>
@@ -207,7 +208,7 @@ export default function WordListPageRenderer() {
           displayLines={displayLines}
           onCapacityChange={setCapacity}
           isEmpty={rawLines.length === 0}
-          pagedLines={pagedLines}
+          pagedLines={pageIndices.map(i => rawLines[i])}
           pageStart={pageStart}
           pageSize={pageSize}
         />

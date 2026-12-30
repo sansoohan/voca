@@ -1,0 +1,178 @@
+/* 흰 종이용 팔레트. 배경 그래픽을 인쇄하지 않아도 기호와 굵기로 구분된다. */
+.wb-paper {
+  --wb-ink: #112842;
+  --wb-example: #313f4e;
+  --wb-body: #212b36;
+  --wb-muted: #455468;
+  --wb-accent: #00655e;
+  --wb-rule: #d0d5dd;
+  background: white;
+  color: var(--wb-body);
+  font-family: Arial, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", sans-serif;
+  font-weight: 400;
+  line-height: 1.32;
+  letter-spacing: normal;
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.wb-paper[data-mono="true"] {
+  --wb-ink: #000;
+  --wb-example: #222;
+  --wb-body: #111;
+  --wb-muted: #333;
+  --wb-accent: #111;
+  --wb-rule: #ccc;
+}
+
+.wb-paper-header {
+  display: flex;
+  align-items: center;
+  gap: 4mm;
+  color: var(--wb-ink);
+  border-bottom: 1.25pt solid currentColor;
+  padding-bottom: 2.6mm;
+  break-after: avoid;
+}
+
+.wb-brand, .wb-count, .wb-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wb-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5mm;
+  color: var(--wb-accent);
+  font-size: 9pt;
+  font-weight: 700;
+  letter-spacing: 0.85pt;
+}
+
+.wb-paper-header h1 {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  border-left: 0.8pt solid var(--wb-rule);
+  margin: 0;
+  padding-left: 4mm;
+  font-family: inherit;
+  font-size: 13pt;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.wb-count {
+  color: var(--wb-muted);
+  font-size: 9pt;
+}
+
+.wb-entries {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  column-gap: 8mm;
+  column-rule: 0.5pt solid var(--wb-rule);
+}
+
+.wb-entries > li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.78em;
+  padding: 0.4em 0;
+  border-bottom: 0.5pt solid var(--wb-rule);
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.wb-box {
+  align-self: flex-start;
+  flex: none;
+  margin: 0.24em 0 0 0.15em;
+  width: 0.9em;
+  height: 0.9em;
+  border: 0.75pt solid var(--wb-muted);
+  border-radius: 0.15em;
+}
+
+.wb-num {
+  flex: 0 0 calc(var(--wb-digits) * 1ch);
+  text-align: right;
+  color: var(--wb-muted);
+  font-size: 0.74em;
+}
+
+.wb-entry-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.wb-entry-text strong {
+  color: var(--wb-ink);
+  font-weight: 700;
+}
+
+/* 입력한 빈 줄도 한 줄로 보존하고, 종이 폭을 넘는 내용은 자르지 않는다. */
+.wb-definition, .wb-example { min-height: 1lh; }
+.wb-meaning { font-size: 0.96em; }
+.wb-example {
+  margin-top: 0.14em;
+  font-size: 0.96em;
+  color: var(--wb-example);
+}
+
+/* 예문이 길면 이어지는 행을 화살표 뒤의 첫 단어에 맞춘다. */
+.wb-example[data-arrow="true"] {
+  padding-inline-start: 1.5em;
+  text-indent: -1.5em;
+}
+
+.wb-paper .wb-mark-arrow {
+  display: inline-block;
+  text-indent: 0;
+  width: 1.06em;
+  font-size: 1.14em;
+  line-height: 1;
+}
+
+.wb-entry-text [class^="wb-mark-"] { font-weight: 700; }
+.wb-paper[data-mono="false"] .wb-mark-round  { color: #914000; }
+.wb-paper[data-mono="false"] .wb-mark-brace  { color: #92233f; }
+.wb-paper[data-mono="false"] .wb-mark-square { color: #63409a; }
+.wb-paper[data-mono="false"] .wb-mark-tag    { color: #005f89; }
+.wb-paper[data-mono="false"] .wb-mark-arrow  { color: #14652d; }
+
+.wb-print-output { display: none; }
+
+@media print {
+  html:has(.wb-print-output),
+  body:has(> .wb-print-output) {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+    color-scheme: light;
+  }
+
+  body:has(> .wb-print-output) > :not(.wb-print-output),
+  .wb-print-dialog::backdrop { display: none !important; }
+
+  .wb-print-output { display: block; }
+}
+.wb-column-grid { display: grid; gap: 8mm; align-items: start; }
+.wb-column-grid > ol + ol { position: relative; }
+.wb-column-grid > ol + ol::before { content: ''; position: absolute; left: -4mm; top: 0; bottom: 0; border-left: 0.5pt solid var(--wb-rule); }
+.wb-page-number { text-align: right; font-size: 9pt; color: var(--wb-muted); margin-top: auto; padding-top: 2mm; }
+.wb-paper:has(.wb-page-number) { display: flex; flex-direction: column; min-height: var(--wb-page-height); }
+.wb-measure { position: fixed; left: -100000px; top: 0; visibility: hidden; pointer-events: none; }
+@media print {
+  .wb-print-output > .wb-paper { break-after: page; }
+  .wb-print-output > .wb-paper:last-child { break-after: auto; }
+}
+.wb-measure .wb-page-number { margin-top: 0; }
