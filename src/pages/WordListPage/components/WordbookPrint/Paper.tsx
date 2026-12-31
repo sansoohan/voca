@@ -15,19 +15,37 @@ type PaperProps = {
 
 const marks: Record<string, string> = {
   '(': 'round', ')': 'round', '{': 'brace', '}': 'brace',
-  '[': 'square', ']': 'square', '<': 'tag', '>': 'tag', '→': 'arrow',
+  '<': 'tag', '>': 'tag', '→': 'arrow',
 };
 
-// HTML로 해석하지 않고, 사용자가 쓴 태그와 기호를 그대로 출력한다.
-function highlight(text: string) {
-  return text.replace(/→[ \t]+/g, '→\u00a0').split(/(<[^<>]+>|[()[\]{}<>→])/g).map((token, i) => {
-    if (i % 2 === 0) return token;
-    const mark = token.startsWith('<') ? 'tag' : marks[token];
-    return mark ? <span className={`wb-mark-${mark}`} key={i}>{token}</span> : token;
-  });
+// 단어장 화면처럼 한 항목의 표제, 뜻, 예문에 걸쳐 대괄호 깊이를 이어 간다.
+function createHighlighter() {
+  let squareDepth = 0;
+
+  function highlightSquares(text: string) {
+    if (!/[[\]]/.test(text)) return text;
+    return text.split(/([[\]])/g).map((token, i) => {
+      if (i % 2 === 0) return token;
+      if (token === ']') squareDepth = Math.max(0, squareDepth - 1);
+      const depth = squareDepth % 5;
+      if (token === '[') squareDepth++;
+      return <span key={i} className="wb-mark-square" data-depth={depth}>{token}</span>;
+    });
+  }
+
+  // 태그도 HTML로 해석하지 않고 원문 그대로 표시한다.
+  return (text: string) => text.replace(/→[ \t]+/g, '→\u00a0')
+    .split(/(<[^<>]+>|[(){}<>→])/g)
+    .map((token, i) => {
+      const content = highlightSquares(token);
+      if (i % 2 === 0) return content;
+      const mark = token.startsWith('<') ? 'tag' : marks[token];
+      return <span className={`wb-mark-${mark}`} key={i}>{content}</span>;
+    });
 }
 
 function EntryText({ parts, lines }: { parts: string[]; lines: PrintSettings['lines'] }) {
+  const highlight = createHighlighter();
   const first = parts[0] ?? '';
   // 설정한 줄 수만큼만 만들고, 원문에 없는 줄은 빈칸으로 남긴다.
   const rest = Array.from({ length: lines - 1 }, (_, i) => parts[i + 1] ?? '');

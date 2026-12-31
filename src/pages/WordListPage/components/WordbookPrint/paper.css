@@ -140,9 +140,16 @@
 }
 
 .wb-entry-text [class^="wb-mark-"] { font-weight: 700; }
-.wb-paper[data-mono="false"] .wb-mark-round  { color: #914000; }
-.wb-paper[data-mono="false"] .wb-mark-brace  { color: #92233f; }
-.wb-paper[data-mono="false"] .wb-mark-square { color: #63409a; }
+.wb-paper[data-mono="false"] .wb-mark-round  { color: #c04e00; }
+.wb-paper[data-mono="false"] .wb-mark-brace  { color: #bc0075; }
+
+/* 바깥 대괄호부터 파랑, 초록, 보라, 빨강, 청록 순으로 반복한다. */
+.wb-paper[data-mono="false"] .wb-mark-square                 { color: #004acc; }
+.wb-paper[data-mono="false"] .wb-mark-square[data-depth="1"] { color: #007d39; }
+.wb-paper[data-mono="false"] .wb-mark-square[data-depth="2"] { color: #8029bb; }
+.wb-paper[data-mono="false"] .wb-mark-square[data-depth="3"] { color: #c71923; }
+.wb-paper[data-mono="false"] .wb-mark-square[data-depth="4"] { color: #007982; }
+
 .wb-paper[data-mono="false"] .wb-mark-tag    { color: #005f89; }
 .wb-paper[data-mono="false"] .wb-mark-arrow  { color: #14652d; }
 
