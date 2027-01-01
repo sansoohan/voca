@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ref as storageRef } from 'firebase/storage';
 import { ref as rtdbRef, get, push, set as rtdbSet } from 'firebase/database';
 
+import { SEP } from '~/constants/editor';
 import { applyOrder } from './wordOrder';
 import { useApp } from '~/contexts/AppContext';
 import { useAuth } from '~/contexts/AuthContext';
@@ -14,7 +15,14 @@ import type { Bookmark, DisplayLines } from '~/types/bookmark';
 import { loadWordbookTextCached } from '~/utils/wordbookIdb';
 import { writeLastWordbook } from '~/utils/userWordbookIdb';
 
-type BookmarkChange = Partial<Pick<Bookmark, 'wordIndex' | 'displayLines' | 'searchQuery' | 'shuffleWordIndices'>>;
+// 비어 있거나 유효한 줄이 하나도 없는 설정은 전체 선택으로 복구한다.
+function resolveSearchLines(lines: DisplayLines[] | null | undefined, limit: number) {
+  const available = ([1, 2, 3] as const).slice(0, limit);
+  const selected = available.filter(line => lines?.includes(line));
+  return selected.length ? selected : available;
+}
+
+type BookmarkChange = Partial<Pick<Bookmark, 'wordIndex' | 'displayLines' | 'searchQuery' | 'searchLines' | 'shuffleWordIndices'>>;
 
 type WordListPageContextValue = {
   uid: string | undefined;
@@ -28,6 +36,8 @@ type WordListPageContextValue = {
   wordIndex: number;
   displayLines: DisplayLines;
   searchQuery: string;
+  searchLines: DisplayLines[];
+  availableLines: DisplayLines;
   shuffleWordIndices: number[] | null;
   filteredIndices: number[];
   rawLines: string[];
@@ -127,10 +137,13 @@ export function WordListPageProvider({ children }: { children: React.ReactNode }
 
       if (cancelled) return;
       const count = saved?.displayLines;
+      const line = saved?.searchLine;
       setBookmark({
         ...initial,
         wordIndex: saved && Number.isFinite(saved.wordIndex) ? Math.max(0, Math.floor(saved.wordIndex)) : 0,
         searchQuery: typeof saved?.searchQuery === 'string' ? saved.searchQuery : '',
+        searchLines: Array.isArray(saved?.searchLines) ? saved.searchLines
+          : line === 1 || line === 2 || line === 3 ? [line] : null,
         shuffleWordIndices: Array.isArray(saved?.shuffleWordIndices) ? saved.shuffleWordIndices : null,
         displayLines: count === 2 || count === 3 ? count : 1,
       });
@@ -143,16 +156,34 @@ export function WordListPageProvider({ children }: { children: React.ReactNode }
   const searchQuery = bookmark?.searchQuery ?? '';
   const shuffleWordIndices = bookmark?.shuffleWordIndices ?? null;
 
-  // 실제 개행만 단어를 구분한다. 문자 그대로의 \n은 뷰어에서만 나눈다.
+  // 항목을 읽을 때 한 번만 분리한다. 링크, 작성 시각, 순번은 검색에서 제외한다.
   const rawLines = useMemo(() => text.split(/\r?\n/).filter(l => l.trim() !== ''), [text]);
+  const { searchRows, contentLines } = useMemo(() => {
+    const searchRows = rawLines.map(row =>
+      row.split(SEP, 1)[0].split('\\n').map(part => part.toLowerCase()),
+    );
+    const contentLines: DisplayLines = searchRows.some(parts => parts.length >= 3) ? 3
+      : searchRows.some(parts => parts.length >= 2) ? 2 : 1;
+    return { searchRows, contentLines };
+  }, [rawLines]);
+
+  // 표시하기로 한 줄은 비어 있어도 선택할 수 있고, 숨겨진 예문도 검색할 수 있다.
+  const displayLines = bookmark?.displayLines ?? 1;
+  const availableLines = displayLines > contentLines ? displayLines : contentLines;
+  const searchLines = useMemo(
+    () => resolveSearchLines(bookmark?.searchLines, availableLines),
+    [bookmark?.searchLines, availableLines],
+  );
   const filteredIndices = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const indices: number[] = [];
-    for (let i = 0; i < rawLines.length; i++) {
-      if (!q || rawLines[i].toLowerCase().includes(q)) indices.push(i);
-    }
+    searchRows.forEach((parts, i) => {
+      if (!q || searchLines.some(line => parts[line - 1]?.includes(q))) {
+        indices.push(i);
+      }
+    });
     return indices;
-  }, [rawLines, searchQuery]);
+  }, [searchRows, searchQuery, searchLines]);
 
   // 화면과 인쇄에서 같은 순서와 원본 번호를 사용한다.
   const viewIndices = useMemo(
@@ -164,6 +195,15 @@ export function WordListPageProvider({ children }: { children: React.ReactNode }
   const saveBookmark = useCallback((change: BookmarkChange) => {
     if (!bookmark) return;
     const next = { ...bookmark, ...change, updatedAt: Date.now() };
+    const limit = Math.max(contentLines, next.displayLines ?? 1);
+    const selected = resolveSearchLines(next.searchLines, limit);
+    // 전체 선택은 표시 줄 수가 늘어나면 새 줄도 자동으로 포함한다.
+    next.searchLines = selected.length === limit ? null : selected;
+    if (next.searchQuery?.trim() && (selected.length !== searchLines.length
+      || selected.some((line, i) => line !== searchLines[i]))) {
+      next.wordIndex = 0;
+      next.shuffleWordIndices = null;
+    }
     setBookmark(next);
 
     const persist = async () => {
@@ -177,7 +217,7 @@ export function WordListPageProvider({ children }: { children: React.ReactNode }
       console.error('[Bookmark] save failed', e);
       setSaveFailed(true);
     });
-  }, [bookmark, bookmarksPath]);
+  }, [bookmark, bookmarksPath, contentLines, searchLines]);
 
   useEffect(() => {
     if (!uid || uid !== currentUserUid || !wordbookPath) return;
@@ -195,8 +235,10 @@ export function WordListPageProvider({ children }: { children: React.ReactNode }
     loading: bookmark == null,
     wordItemFontSize: isMobile ? '0.75rem' : '0.92rem',
     wordIndex: bookmark?.wordIndex ?? 0,
-    displayLines: bookmark?.displayLines ?? 1,
+    displayLines,
     searchQuery,
+    searchLines,
+    availableLines,
     shuffleWordIndices,
     filteredIndices,
     rawLines,

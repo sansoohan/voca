@@ -73,6 +73,55 @@
   font-weight: 700;
 }
 
+.wordlist-scope-header,
+.wordlist-scopes,
+.wordlist-scopes label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.wordlist-scope-header {
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+}
+
+.wordlist-scope-header .dropdown-header,
+.wordlist-scope-header button {
+  padding: 0;
+}
+
+.wordlist-scope-header button {
+  color: #bdcaff;
+  font-size: 0.78rem;
+  text-decoration: none;
+}
+
+.wordlist-scopes label {
+  flex: 1;
+  justify-content: center;
+  padding: 0.42rem;
+  border: 1px solid #79838e;
+  border-radius: 0.35rem;
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+.wordlist-scopes label:has(:checked) {
+  background: #b6c2ff;
+  color: #131a30;
+  border-color: #b6c2ff;
+}
+
+.wordlist-scopes input {
+  accent-color: #303e87;
+}
+
+.wordlist-scopes label:has(:disabled) {
+  cursor: default;
+}
+
 /* 헤더와 검색·페이지 이동 영역을 제외한 실제 여유 높이 */
 .wordlist-core-row {
   position: relative;
@@ -123,8 +172,16 @@
   gap: 0.5rem;
 }
 
-.wordlist-footer .wordlist-search {
+.wordlist-footer .wordlist-search-group {
   max-width: 200px;
+}
+
+.wordlist-search-group .input-group-text {
+  color: #c5ceff;
+  background: #1a2035;
+  border-color: #586384;
+  font-size: 0.8rem;
+  padding-inline: 0.5rem;
 }
 
 .wordlist-footer .wordlist-search::placeholder {

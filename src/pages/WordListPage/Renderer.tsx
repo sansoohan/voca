@@ -19,6 +19,8 @@ import { paginate } from '~/utils/editor';
 import type { PageSize } from '~/types/editor';
 import type { DisplayLines } from '~/types/bookmark';
 
+const lineLabels = { 1: '첫 줄', 2: '둘째 줄', 3: '셋째 줄' } as const;
+
 export default function WordListPageRenderer() {
   const {
     uid,
@@ -31,6 +33,8 @@ export default function WordListPageRenderer() {
     wordIndex,
     displayLines,
     searchQuery,
+    searchLines,
+    availableLines,
     shuffleWordIndices,
     filteredIndices,
     rawLines,
@@ -76,6 +80,14 @@ export default function WordListPageRenderer() {
 
   const handleSearchChange = (q: string) => {
     saveBookmark({ wordIndex: 0, searchQuery: q, shuffleWordIndices: null });
+  };
+
+  const allSelected = searchLines.length === availableLines;
+  const handleSearchLine = (line: DisplayLines) => {
+    const selected = searchLines.includes(line)
+      ? searchLines.filter(item => item !== line)
+      : [...searchLines, line];
+    if (selected.length) saveBookmark({ searchLines: selected });
   };
 
   const handleShuffle = () => {
@@ -132,6 +144,43 @@ export default function WordListPageRenderer() {
               ))}
             </div>
           </li>
+
+          {availableLines > 1 && (
+            <li className="wordlist-line-options">
+              <div className="wordlist-scope-header">
+                <span className="dropdown-header">검색 영역</span>
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm"
+                  disabled={allSelected}
+                  onClick={event => {
+                    event.stopPropagation();
+                    saveBookmark({ searchLines: null });
+                  }}
+                >
+                  전체 선택
+                </button>
+              </div>
+              <div className="wordlist-scopes" role="group" aria-label="검색 영역">
+                {([1, 2, 3] as const).slice(0, availableLines).map(line => {
+                  const checked = searchLines.includes(line);
+                  const last = checked && searchLines.length === 1;
+                  return (
+                    <label key={line} title={last ? '한 줄 이상 선택해야 합니다' : undefined}
+                      onClick={event => event.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={last}
+                        onChange={() => handleSearchLine(line)}
+                      />
+                      {lineLabels[line]}
+                    </label>
+                  );
+                })}
+              </div>
+            </li>
+          )}
 
           <HamburgerDivider />
           <li>
@@ -228,13 +277,21 @@ export default function WordListPageRenderer() {
         {saveFailed && (
           <span role="status" className="small text-warning">북마크를 불러오거나 저장하지 못했습니다.</span>
         )}
-        <input
-          className="form-control bg-black text-light wordlist-search"
-          placeholder="단어 검색"
-          aria-label="단어 검색"
-          value={searchQuery}
-          onChange={e => handleSearchChange(e.target.value)}
-        />
+        <div className="input-group wordlist-search-group">
+          {!allSelected && (
+            <span className="input-group-text" id="word-search-scope">
+              {searchLines.length === 1 ? lineLabels[searchLines[0]] : searchLines.join('·') + '줄'}만
+            </span>
+          )}
+          <input
+            className="form-control bg-black text-light wordlist-search"
+            placeholder="단어 검색"
+            aria-label="단어 검색"
+            aria-describedby={allSelected ? undefined : 'word-search-scope'}
+            value={searchQuery}
+            onChange={e => handleSearchChange(e.target.value)}
+          />
+        </div>
 
         <PaginationControls
           className="wordlist-pagination"
